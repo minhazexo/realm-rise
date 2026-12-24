@@ -1,0 +1,114 @@
+{
+  "label": "after",
+  "bootMs": 21400,
+  "pinned": {
+    "zoomVia": "updateSettings",
+    "spawned": {
+      "wolf": "spawned 2x wolf near player",
+      "boar": "spawned 1x boar near player",
+      "bear": "spawned 1x bear near player",
+      "bandit_scout": "spawned 2x bandit_scout near player"
+    },
+    "camZoom": 2
+  },
+  "profile": {
+    "style": "painterly",
+    "artScale": 4,
+    "terrain": 2,
+    "maxDpr": 2
+  },
+  "census": {
+    "zoom": 2.1419918761778916,
+    "dpr": 1.25,
+    "canvas": [
+      1600,
+      1000
+    ],
+    "canvasCss": [
+      1280,
+      800
+    ],
+    "activeChunks": 49,
+    "titleDensity": {
+      "samples": 60,
+      "min": 0.32,
+      "p10": 0.47,
+      "median": 1.87,
+      "max": 2.33
+    },
+    "perKindMedian": {
+      "ground": 0.93,
+      "child": 1.87
+    },
+    "magnifiedSamples": 10,
+    "worst": [
+      {
+        "kind": "child",
+        "key": "proj_fireball",
+        "texelsPerWorldPx": 0.69,
+        "texelsPerDevicePx": 0.32,
+        "devicePxPerTexel": 3.09
+      },
+      {
+        "kind": "child",
+        "key": "d6c5b57d-79f9-4704-a177-704dff5db7dc",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      },
+      {
+        "kind": "child",
+        "key": "ec8bd89d-ca66-4eaf-9cce-ce98678028fa",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      },
+      {
+        "kind": "child",
+        "key": "498458e7-fecc-4c9b-8435-b0cb44a0dbf3",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      },
+      {
+        "kind": "child",
+        "key": "f3b9f57d-44ce-44b8-a7f0-f93b5bdd59f3",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      },
+      {
+        "kind": "child",
+        "key": "3358d165-48a6-43a4-95f3-badef2a48ac9",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      },
+      {
+        "kind": "child",
+        "key": "07479688-2698-4f14-81e5-99ef5f74eb31",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      },
+      {
+        "kind": "child",
+        "key": "c2e4e91a-70d8-4d74-a836-87c4509ce4ff",
+        "texelsPerWorldPx": 1,
+        "texelsPerDevicePx": 0.47,
+        "devicePxPerTexel": 2.14
+      }
+    ],
+    "ground": {
+      "textures": 49,
+      "mb": 196
+    },
+    "other": {
+      "textures": 173,
+      "mb": 107.3
+    },
+    "heapMB": 391,
+    "fps": 2.0494788292927453
+  },
+  "errors": []
+}

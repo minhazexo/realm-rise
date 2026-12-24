@@ -1,0 +1,41 @@
+{
+  "runs": [
+    {
+      "date": "2026-09-11T15:00:20.365187+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 180,
+      "mode": "update-noop-cache-hit"
+    },
+    {
+      "date": "2026-09-11T15:22:30.350957+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 0,
+      "mode": "step5-labels-html-cleanup"
+    },
+    {
+      "date": "2026-09-11T15:34:47.791065+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 8,
+      "mode": "update-8-files-full-coverage"
+    },
+    {
+      "date": "2026-09-11T15:40:30.171762+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 0,
+      "mode": "update-prune-32-deleted"
+    },
+    {
+      "date": "2026-09-25T18:00:40.378806+00:00",
+      "input_tokens": 920,
+      "output_tokens": 850,
+      "files": 349,
+      "mode": "update-0.9.68-349changed-114deleted"
+    }
+  ],
+  "total_input_tokens": 920,
+  "total_output_tokens": 850
+}

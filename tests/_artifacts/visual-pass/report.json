@@ -1,0 +1,166 @@
+{
+  "spawned": {
+    "wolf": "spawned 2x wolf near player",
+    "boar": "spawned 1x boar near player",
+    "bear": "spawned 1x bear near player",
+    "bandit_scout": "spawned 2x bandit_scout near player"
+  },
+  "measures": {
+    "geometry": {
+      "player_char": {
+        "sheet": "78x136",
+        "frame": "26x34"
+      },
+      "en_wolf": {
+        "sheet": "132x120",
+        "frame": "44x30"
+      },
+      "en_boar": {
+        "sheet": "132x120",
+        "frame": "44x30"
+      },
+      "en_bear": {
+        "sheet": "132x120",
+        "frame": "44x30"
+      },
+      "hu_bandit": {
+        "sheet": "78x136",
+        "frame": "26x34"
+      }
+    },
+    "supersample": {
+      "meanRgbDiffPerPixel": 3.63,
+      "partialAlphaPixels": {
+        "painterly2x": 3258,
+        "pixel1x": 3210
+      }
+    },
+    "contour": {
+      "wolfEdgeRunsPx": {
+        "samples": 27,
+        "median": 2,
+        "max": 6
+      },
+      "banditEdgeRunsPx": {
+        "samples": 28,
+        "median": 2,
+        "max": 6
+      }
+    },
+    "painterlyShadow": {
+      "alphaStepsUnderWolf": 33
+    },
+    "humanoidShadow": {
+      "alphaStepsUnderPlayer": 33
+    },
+    "enemies": [
+      {
+        "key": "wolf",
+        "tex": "en_wolf",
+        "scale": 1
+      },
+      {
+        "key": "boar",
+        "tex": "en_boar",
+        "scale": 1.05
+      },
+      {
+        "key": "bandit_scout",
+        "tex": "hu_bandit",
+        "scale": 1
+      },
+      {
+        "key": "wolf",
+        "tex": "en_wolf",
+        "scale": 1
+      },
+      {
+        "key": "boar",
+        "tex": "en_boar",
+        "scale": 1.05
+      },
+      {
+        "key": "wolf",
+        "tex": "en_wolf",
+        "scale": 1
+      },
+      {
+        "key": "wolf",
+        "tex": "en_wolf",
+        "scale": 1
+      },
+      {
+        "key": "boar",
+        "tex": "en_boar",
+        "scale": 1.05
+      },
+      {
+        "key": "bear",
+        "tex": "en_bear",
+        "scale": 1.45
+      },
+      {
+        "key": "bandit_scout",
+        "tex": "hu_bandit",
+        "scale": 1
+      },
+      {
+        "key": "bandit_scout",
+        "tex": "hu_bandit",
+        "scale": 1
+      }
+    ],
+    "enemyCount": 11
+  },
+  "night": {
+    "mask": "512x320",
+    "alphaBands": {
+      "cleared": 3386,
+      "mostlyCleared": 9866,
+      "penumbra": 59248,
+      "mostlyDark": 91340,
+      "dark": 0
+    },
+    "penumbraPct": 36.16,
+    "holeCentre": [
+      251,
+      143
+    ],
+    "profileTo90px": [
+      0,
+      0,
+      8,
+      21,
+      37,
+      53,
+      70,
+      87,
+      104,
+      116,
+      123
+    ]
+  },
+  "decoded": [
+    {
+      "file": "01-world-day.png",
+      "size": "1280x800",
+      "distinctColoursSampled": 7780
+    },
+    {
+      "file": "02-spawned-pack.png",
+      "size": "1280x800",
+      "distinctColoursSampled": 13128
+    },
+    {
+      "file": "03-world-with-pack.png",
+      "size": "1280x800",
+      "distinctColoursSampled": 26658
+    },
+    {
+      "file": "04-night-lights.png",
+      "size": "1280x800",
+      "distinctColoursSampled": 19049
+    }
+  ],
+  "errors": []
+}
