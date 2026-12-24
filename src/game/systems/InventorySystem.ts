@@ -20,12 +20,9 @@ export const countItem = (id: string): number =>
   st().inventory.reduce((n: number, e: InventoryEntry) => n + (e.id === id ? e.qty : 0), 0);
 
 export function capacity(): number {
-  const S: GameRootState = st();
-  let cap: number = S.inventorySlots;
-  for (const b of S.settlement?.buildings || []) {
-    if (b.key === 'storage_chest' && b.complete && b.tier >= 1) cap += 10;
-  }
-  return cap;
+  // Limitless bag: the player can store anything without any slot limit.
+  // Storage-building bonuses no longer apply (no cap to expand).
+  return Infinity;
 }
 
 export const usedSlots = (): number => st().inventory.length;

@@ -2,7 +2,7 @@
 // Achievements (spec §50) — persisted across playthroughs via LegacyStore.
 // ─────────────────────────────────────────────────────────────────────────────
 import GameState from '../core/GameState.ts';
-import { CH } from '../core/EventBus.ts';
+import { Bus, CH } from '../core/EventBus.ts';
 import { readLegacy, writeLegacy } from './LegacyStore.ts';
 import type { LegacyData } from './LegacyStore.ts';
 import type { GameRootState } from '../core/stateFactory.ts';
@@ -71,6 +71,10 @@ export function evaluateAll(): void {
         GameState.s.achievements[a.id] = Date.now();
         // Phase D: visual center-screen popup (in addition to the toast).
         GameState.session.lastAchievement = { id: a.id, name: a.name, desc: a.desc, at: Date.now() };
+        // U1: visual unlock ceremony. Pure emit — the scene subscribes and
+        // drives CelebrationFX at the player's screen position (this module
+        // stays Phaser-free so node tests can import it).
+        Bus.emit('achievement-unlocked', { id: a.id, name: a.name, desc: a.desc });
       }
     } catch {
       /* achievements must never crash gameplay */

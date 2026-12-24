@@ -254,5 +254,50 @@ export const SFX_LIBRARY: Record<string, () => void> = {
   achievement: () => [784, 1046, 1318].forEach((f, i) => tone({ freq: f, dur: 0.36, peak: 0.24, delay: i * 0.12, release: 0.2, wet: 0.2, type: 'triangle' })),
   quest_complete: () => [440, 554, 659, 880].forEach((f, i) => tone({ freq: f, dur: 0.28, peak: 0.22, delay: i * 0.08, release: 0.18, wet: 0.2, type: 'triangle' })),
   footstep_grass: () => noiseBurst({ dur: 0.05, peak: 0.06, filterFreq: 600, type: 'lowpass', release: 0.035 }),
+  // Terrain-aware footsteps (TODO A2): snow crunch, sand, stone, water splash.
+  footstep_snow: () => noiseBurst({ dur: 0.09, peak: 0.05, filterFreq: 2400, type: 'highpass', release: 0.06, q: 0.7 }),
+  footstep_sand: () => noiseBurst({ dur: 0.07, peak: 0.05, filterFreq: 1500, type: 'highpass', release: 0.05, q: 0.6 }),
+  footstep_stone: () => {
+    noiseBurst({ dur: 0.035, peak: 0.07, filterFreq: 2000, type: 'bandpass', release: 0.03, q: 1.2 });
+    tone({ freq: 190, type: 'square', dur: 0.045, peak: 0.04, release: 0.03 });
+  },
+  footstep_splash: () => {
+    noiseBurst({ dur: 0.14, peak: 0.08, filterFreq: 900, type: 'bandpass', release: 0.1, q: 0.8 });
+    noiseBurst({ dur: 0.09, peak: 0.04, filterFreq: 2200, type: 'highpass', release: 0.06, delay: 0.02 });
+  },
+  // Animal voices (TODO A1): deer bleat on flee, wolf howl at dusk.
+  deer_bleat: () => {
+    tone({ freq: 660, slideTo: 540, dur: 0.16, peak: 0.12, type: 'sawtooth', release: 0.12, wet: 0.08 });
+    tone({ freq: 760, slideTo: 600, dur: 0.12, peak: 0.06, type: 'triangle', release: 0.1, delay: 0.02 });
+  },
+  wolf_howl: () => {
+    tone({ freq: 280, slideTo: 520, dur: 1.0, peak: 0.16, type: 'sine', release: 0.7, wet: 0.35 });
+    tone({ freq: 430, slideTo: 300, dur: 0.8, peak: 0.05, type: 'triangle', release: 0.6, delay: 0.3, wet: 0.3 });
+  },
+  bird_flush: () => {
+    tone({ freq: 2300, slideTo: 3100, dur: 0.05, peak: 0.1, type: 'triangle', release: 0.03, wet: 0.1 });
+    tone({ freq: 2800, slideTo: 3400, dur: 0.045, peak: 0.08, type: 'triangle', release: 0.03, delay: 0.05, wet: 0.1 });
+    noiseBurst({ dur: 0.16, peak: 0.12, filterFreq: 3600, type: 'highpass', release: 0.1, wet: 0.14 });
+    noiseBurst({ dur: 0.1, peak: 0.07, filterFreq: 2400, type: 'bandpass', q: 1.1, release: 0.06, delay: 0.06, wet: 0.12 });
+  },
   death: () => [220, 185, 147, 110].forEach((f, i) => tone({ freq: f, type: 'sawtooth', dur: 0.5, peak: 0.24, delay: i * 0.18, release: 0.3, wet: 0.2 }))
 };
+
+/**
+ * Map the terrain under the player to a footstep SFX key (TODO A2).
+ * Pure and side-effect-free so it is unit-testable in node.
+ *
+ * @param biomeId  Biome key from `biomeAt(x, y)`.
+ * @param inWater  Whether the coordinate is water (`isWaterAt`).
+ * @returns A key into {@link SFX_LIBRARY}.
+ */
+export function footstepSoundFor(biomeId: string, inWater: boolean): string {
+  if (inWater) return 'footstep_splash';
+  switch (biomeId) {
+    case 'frozen': return 'footstep_snow';
+    case 'desert': return 'footstep_sand';
+    case 'mountains':
+    case 'volcanic': return 'footstep_stone';
+    default: return 'footstep_grass';
+  }
+}

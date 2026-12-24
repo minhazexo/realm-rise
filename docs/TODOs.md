@@ -17,14 +17,14 @@ moved to "Recently completed" at the bottom. Effort: S (< 1 pass) · M (a pass)
 | L5 | **DeathOverlay restore** — respawn works but enemy state isn't properly restored after death. | Fair-death contract. | S |
 | L6 | **Trading economy balance pass** — buy/sell spreads need a tuning pass with real scarcity (regional prices: fish cheap at lakes, ore cheap near mountains). | Money-printing kills progression. | S |
 | L7 | **LegacyStore (NG+) content** — system exists, no content: carry-over perks, cosmetic lines, world modifiers. | Retention layer. | M |
-| L8 | **Enemy spawn zones** — keep hostiles from spawning/aggroing too close to the settlement (partially done for nodes; extend to enemies). | Base-camp safety valve. | S |
+| L8 | **Enemy spawn zones** — ✅ done: spawns already avoid the settlement (SpawnDirector `distFromHome < 700`); non-boss enemies now also disengage when the player is within a 420px safe radius of home (`Enemy.ts`), bosses exempt. | Base-camp safety valve. | S |
 | L9 | **Weather → fauna coupling** — storms send animals to shelter, dawn/dusk activity spikes (weather bus already exists). | World coherence. | S |
 
 ## 🎨 Game Visuals
 
 | # | Item | Why it matters | Effort |
 |---|------|----------------|--------|
-| V1 | **Light flicker & light sources pass** — subtle 2–4 Hz noise on fire lights (amplitude-capped, zeroed by reducedMotion/photosensitive settings); more settlement lamps, window glow at night. | The night mask now works; flicker is what sells "fire". | S |
+| V1 | **Light flicker & light sources pass** — ✅ done: fire flicker (~2.6 Hz, ±9%, per-light phase, zeroed by reducedMotion/photosensitive) + settlement lamp/window glow at night (capped at 24 additive lights). | The night mask now works; flicker is what sells "fire". | S |
 | V2 | **Grass–fauna interaction** — trample under deer herds, chaff burst when prey bolt (`GrassField` exposes per-slab trample). | The two new systems should meet. | S |
 | V3 | **Water polish** — animated shoreline foam on lakes (river foam exists), reflection tint for sky time-of-day, lily pads/reeds on lake edges. | Lakes are now a centerpiece (grass fix made them readable); they should carry the view. | M |
 | V4 | **Character/animation pass** — more player frames (idle variation, jump), hit reactions on enemies (flinch direction), death fades. | Combat reads stiff against the new fauna. | M |
@@ -46,9 +46,9 @@ moved to "Recently completed" at the bottom. Effort: S (< 1 pass) · M (a pass)
 
 | # | Item | Why it matters | Effort |
 |---|------|----------------|--------|
-| A1 | **Animal voices** — deer bleats on flee, wolf howls at dusk (time bus exists), bird-burst flush when walking through flocks (bird-burst FX exists; needs the sound half). | Fauna realism is half-visual today. | S |
-| A2 | **Grass/terrain footsteps** — rustle in grass, crunch in snow, splash at shore (footstep events already emitted). | Ties movement to the world. | S |
-| A3 | **Dynamic music layers** — exploration base layer, combat layer crossfade (auto-attack system already exposes "in-combat" state). | Combat entry feels scored. | M |
+| A1 | **Animal voices** — ✅ done: deer bleat on flee, wolf howl at dusk (day→night edge), bird-flush sound when walking through flocks (throttled). | Fauna realism is half-visual today. | S |
+| A2 | **Grass/terrain footsteps** — ✅ done: biome-aware steps (grass/snow/sand/stone) + shore splash, wired via `footstepSoundFor()` in `audioSfx.ts`, covered by `tests/world-gen.mjs`. | Ties movement to the world. | S |
+| A3 | **Dynamic music layers** — ✅ done: additive combat layer that crossfades in on `session.inCombat` (~0.6 s), layered under the existing mood system. | Combat entry feels scored. | M |
 
 ## 🕹 UX & Meta
 
@@ -57,21 +57,40 @@ moved to "Recently completed" at the bottom. Effort: S (< 1 pass) · M (a pass)
 | U1 | **Achievement popups** — visual unlock ceremony (CelebrationFX exists — reuse it). | Rewards loop. | S |
 | U2 | **Save export/import** — JSON download/upload. | Player trust. | S |
 | U3 | **Pickup animation** — items fly toward the player on collect. | Juice on the most repeated action. | S |
-| U4 | **Inventory tooltips** — hover stats/descriptions (with V7). | Discoverability. | S |
+| U4 | **Inventory tooltips** — ✅ done: portal tooltip (name, rarity, desc, damage/armor/tool/durability/value) on hover + keyboard focus, never clipped. | Discoverability. | S |
 | U5 | **Hunting journal** — track species sighted/killed, biggest buck; feeds the hunting loop (L3). | Gives fauna a meta layer. | M |
 
 ## ⚡ Performance & Code Quality
 
 | # | Item | Notes | Effort |
 |---|------|-------|--------|
-| P1 | **WorldScene extraction** — still a ~1,150-line coordinator holding Floater, zoom cadence, UI plumbing. Extract into systems (top standing gap from audits). | Maintainability. | L |
-| P2 | `nodeHasTicks` unused variable, `kingdomPct()` defined twice, `GATHER_CONFIG_TICK_XP` duplicated (`WorldScene`). | Trivial cleanups. | S |
+| P1 | **WorldScene extraction** — now ~850 lines (under the <900 target; down from ~1770). Further extraction (Floater, zoom cadence, remaining UI plumbing) is optional. | Maintainability. | L |
+| P2 | ~~`nodeHasTicks` unused variable, `kingdomPct()` defined twice, `GATHER_CONFIG_TICK_XP` duplicated~~ — **done** (verified: one `kingdomPct`, no `nodeHasTicks`, single `tickXp` source in `GATHER_CONFIG`). | Trivial cleanups. | S |
 | P3 | Vite dynamic-import warnings (ineffective imports). | Build hygiene. | S |
 
 ---
 
 ## Recently completed
 
+- **2026-11, parallel agent pass (TODOs V1/A1/A3/L8/U4)**: finished the remaining
+  world-feel and QoL items via 4 parallel subagents on disjoint files — bird-flush
+  + combat music layers (`audioSfx`/`AmbientParticles`/`AudioSystem`), non-boss
+  aggro disengage near the settlement (`Enemy.ts`), inventory hover/focus tooltips
+  (`InventoryPanel.tsx` + `styles.css`), and settlement window/lamp glow at night
+  (`DynamicLights.ts`, capped at 24 lights). Typecheck + all 16 suites green.
+- **2026-11, world-feel pass (from TODOs V1/A1/A2)**: fire-light flicker retuned to
+  ~2.6 Hz, amplitude-capped (±9%) with per-light phase and **zeroed under
+  reduced-motion / photosensitive** settings (`DynamicLights.ts`); terrain-aware
+  footsteps — grass/snow/sand/stone plus shore splash via the pure
+  `footstepSoundFor()` mapping (`audioSfx.ts`, `Player.ts`, `tests/world-gen.mjs`);
+  animal voices — deer bleat on flee (`Enemy.ts`) and a wolf howl at dusk
+  (`EnvSystem.ts`), both synthesised in `audioSfx.ts`.
+- **2026-11, world generation pass**: fixed the inverted temperature gradient
+  (north/−Y is now cold, south hot — was reversed); restored Grayfang Mountains
+  (was ~0.4% of the map → ~5.5%, ore biome was effectively missing); no POI ever
+  spawns in water (deterministic nudge-to-land for procedural + authored POIs);
+  elite promotion is now deterministic (position-hashed, not `Math.random()`).
+  Biome mix rebalanced (frozen 33% → ~15%); regression test `tests/world-gen.mjs`.
 - **2026-09, lighting & fauna pass**: grass no longer grows in water (per-cell
   `isWaterAt` gate + per-slab base alpha); trees/enemies no longer spawn in
   lakes; night mask aspect-correct + adaptive sight radius (flat wash and

@@ -18,10 +18,11 @@
 //      night barely whispers). Reduced motion freezes the field; particles
 //      'off' removes the overlay entirely.
 //
-//   3. Trample — the slab under the player flattens (tileScaleY 0.86 + alpha
-//      dip = compressed blades) and springs back over ~0.45s after they step
-//      away. A dt-lerped per-slab progress value, deliberately tween-free so
-//      wind/trample can never fight over the same properties.
+//   3. Trample — the slab under the player (and any deer picked up by
+//      `trampleAt`) flattens (tileScaleY 0.86 + alpha dip = compressed blades)
+//      and springs back over ~0.45s after they step away. A dt-lerped per-slab
+//      progress value, deliberately tween-free so wind/trample can never fight
+//      over the same properties.
 //
 // Coverage — the invariant is "every visible pixel is inside some live slab":
 //   slabs live on a WORLD-anchored 160×64 lattice (camera-relative keys drift
@@ -93,6 +94,7 @@ interface Slab {
   sy: number;
   phase: number;      // wind ripple phase offset
   trample: number;    // 0 = upright … 1 = fully flattened
+  trampleExt: number; // fauna trample linger (s); >0 keeps the slab pressed
   baseAlpha: number;  // 0.8 inland, faded on shoreline slabs
 }
 
@@ -223,6 +225,7 @@ export default class GrassField {
       tile, sx, sy,
       phase: (sx * 0.017 + sy * 0.031) % (Math.PI * 2), // spatially coherent phase
       trample: 0,
+      trampleExt: 0,
       baseAlpha
     });
   }
@@ -352,6 +355,7 @@ export default class GrassField {
   private revive(slab: Slab): void {
     slab.tile.setVisible(true).setAlpha(slab.baseAlpha).setTileScale(1, 1);
     slab.trample = 0;
+    slab.trampleExt = 0;
   }
 
   /**
@@ -361,8 +365,12 @@ export default class GrassField {
    */
   private updateTrample(px: number, py: number, dt: number): void {
     for (const slab of this.slabs.values()) {
-      const near = Math.abs(slab.sx - px) < TILE_W / 2 + TRAMPLE_R &&
-                   Math.abs(slab.sy - py) < TILE_H / 2 + TRAMPLE_R;
+      // Fauna trample linger decays on its own so a passing deer keeps the
+      // blades pressed for a beat, then they spring back (V2 grass–fauna).
+      if (slab.trampleExt > 0) slab.trampleExt = Math.max(0, slab.trampleExt - dt);
+      const near = slab.trampleExt > 0 ||
+        (Math.abs(slab.sx - px) < TILE_W / 2 + TRAMPLE_R &&
+         Math.abs(slab.sy - py) < TILE_H / 2 + TRAMPLE_R);
       const want = near ? 1 : 0;
       if (slab.trample === want) continue;
       const step = dt / (near ? TRAMPLE_IN : TRAMPLE_OUT);
@@ -373,6 +381,20 @@ export default class GrassField {
       slab.tile.setTileScale(1, 1 - 0.14 * k);
       slab.tile.setAlpha(slab.baseAlpha - 0.18 * k);
     }
+  }
+
+  /**
+   * V2 grass–fauna: flatten the slab under a world position (a deer walking
+   * through the meadow). O(1) lattice lookup — slabs live on a WORLD lattice,
+   * so the containing cell is `floor(v / TILE) * TILE + TILE / 2`. Sets a
+   * short linger (TRAMPLE_OUT) so the blades stay pressed for a beat before
+   * `updateTrample` springs them back. No-op when the cell isn't live.
+   */
+  trampleAt(x: number, y: number): void {
+    const sx = Math.floor(x / TILE_W) * TILE_W + TILE_W / 2;
+    const sy = Math.floor(y / TILE_H) * TILE_H + TILE_H / 2;
+    const slab = this.slabs.get(`${sx},${sy}`);
+    if (slab) slab.trampleExt = TRAMPLE_OUT;
   }
 
   /** Weather hook — WorldScene calls this on weather-changed. */

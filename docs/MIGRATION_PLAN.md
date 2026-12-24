@@ -1,7 +1,12 @@
 # Migration Plan — Toward Fully Data-Driven Architecture
 
-> Pragmatic, incremental, gameplay-preserving. Each step ships green
-> (`npm test` + `vite build`) before the next begins. No rewrites, no ECS
+> **Status: all phases (0–7) are complete.** This file is kept as the historical
+> record. It was written when source files used the `.ts` extension; the codebase
+> is now TypeScript, so filenames below appear with their current `.ts` names.
+> Open work lives in `TODOs.md`.
+
+> Pragmatic, incremental, gameplay-preserving. Each step shipped green
+> (`bun run test` + `vite build`) before the next began. No rewrites, no ECS
 > framework, no removed features.
 
 ## Phase 0 — Audit (DONE)
@@ -10,39 +15,39 @@
   1. **No central registry**: 9+ per-domain `map[id] || null` getters, zero
      duplicate protection (`Object.assign` last-wins in enemies/buildings,
      `fromEntries` collapse in skills, `.find` first-wins in recipes).
-  2. **God class**: `WorldScene.js` (~1700 lines, ~65 methods, ~30 imports)
+  2. **God class**: `WorldScene.ts` (~1700 lines, ~65 methods, ~30 imports)
      owns spawning, loot, minimap, input, building, sieges, autosave.
-  3. **UI writes state directly**: `Panels.jsx` mutates `player.gold`,
+  3. **UI writes state directly**: `Panels.tsx` mutates `player.gold`,
      `story.flags`, equipment flows bypass services in places.
   4. **No save migration**: `meta.version` stamped but never checked;
      `GameState.load()` is plain assignment.
   5. Good bones: pure data files, 35 system modules, EventBus with 20 channels,
-     whitelisted saves, `Constants.js` centralizes balance, content tests exist.
+     whitelisted saves, `Constants.ts` centralizes balance, content tests exist.
 - No ID collisions found anywhere (verified by script) — strict registries
   are safe to introduce.
 
 ## Phase 1 — Foundation (DONE)
 
-- [x] `src/game/core/Registry.js`: strict generic registry (ID format,
+- [x] `src/game/core/Registry.ts`: strict generic registry (ID format,
   duplicate throws, required-field checks, `get`→null / `require`→throws,
   `defineSources` collision-safe merge, seal, snapshot).
-- [x] `src/game/core/validateContent.js` + `tests/content.mjs` in `npm test`:
+- [x] `src/game/core/validateContent.ts` + `tests/content.mjs` in `npm test`:
       10 cross-domain check groups, 0 errors on current content.
-- [x] Pilot migration: `data/enemies.js` rebuilt on `Registry` with an
+- [x] Pilot migration: `data/enemies.ts` rebuilt on `Registry` with an
       **identical public API** (`ALL_ENEMY_DEFS`, `getEnemyDef`, `isBossKey`).
 
 ## Phase 2 — Registry rollout (IN PROGRESS, one domain per PR)
 
 Same mechanical pattern as the enemies pilot; each is independently shippable:
 
-- [x] `data/enemies.js` (pilot — `defineSources`, identical API).
-- [x] `data/buildings.js` (A/B merge → `defineSources`, required: label+cat).
-- [x] `world/nodeTypes.js` (registry + keep `rollNodeType`/`getNodeDef` API).
-- [x] `data/skills.js` (registry snapshot as `SKILL_MAP` — kills `fromEntries` collapse).
-- [x] `data/npcs.js`, `data/factions.js` (same pattern).
-- [x] `data/recipes.js` (order-preserving array + id-index Registry;
+- [x] `data/enemies.ts` (pilot — `defineSources`, identical API).
+- [x] `data/buildings.ts` (A/B merge → `defineSources`, required: label+cat).
+- [x] `world/nodeTypes.ts` (registry + keep `rollNodeType`/`getNodeDef` API).
+- [x] `data/skills.ts` (registry snapshot as `SKILL_MAP` — kills `fromEntries` collapse).
+- [x] `data/npcs.ts`, `data/factions.ts` (same pattern).
+- [x] `data/recipes.ts` (order-preserving array + id-index Registry;
   lookup-by-output stays a separate scan — bulk `x5` variants share `out`).
-- [x] `data/items.js` (`def()` kernel throws on duplicate id / bad id /
+- [x] `data/items.ts` (`def()` kernel throws on duplicate id / bad id /
   unknown category; side-effect authoring files unchanged).
 
 Acceptance per domain: `npm test` green, `vite build` clean, e2e world boots
@@ -51,14 +56,14 @@ with 0 console errors, spot-check gameplay (gather/craft/fight/build).
 ## Phase 3 — Slim the god class (DONE — extract, don't rewrite)
 
 WorldScene went from ~1770 → ~1020 lines. Each extraction kept thin
-delegates so external callers (`main.js`, `Panels.jsx`, `RaidSystem`,
+delegates so external callers (`main.ts`, `Panels.tsx`, `RaidSystem`,
 `BossEnemy`) never changed.
 
-- [x] `systems/LootSystem.js`
-- [x] `systems/BuildSystem.js`
-- [x] `systems/MinimapSystem.js`
-- [x] `systems/SpawnDirector.js` (entity injection via `configureSpawning()`)
-- [x] `systems/InputSystem.js`: binds, `setupInput`, wheel/keys, cam zoom,
+- [x] `systems/LootSystem.ts`
+- [x] `systems/BuildSystem.ts`
+- [x] `systems/MinimapSystem.ts`
+- [x] `systems/SpawnDirector.ts` (entity injection via `configureSpawning()`)
+- [x] `systems/InputSystem.ts`: binds, `setupInput`, wheel/keys, cam zoom,
   pause/panel toggles. Browser-only by nature (Phaser KeyCodes, documented
   exception to the no-Phaser-in-systems rule); verified via the live input
   matrix (movement, 6 panels, zoom keys, attack) with 0 errors.

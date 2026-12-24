@@ -120,7 +120,7 @@ src/
 │  │                        // Registry (strict data registries), stateFactory
 │  ├─ entities/             // Player, Enemy, BossEnemy classes
 │  ├─ scenes/               // MenuScene, WorldScene
-│  ├─ systems/              // 30+ game systems (see docs/Systems.md)
+│  ├─ systems/              // 60+ game systems (see docs/Systems.md)
 │  ├─ data/                 // Items, recipes, quests, enemies, NPCs,
 │  │                        // buildings, skills, factions, loot tables
 │  ├─ assets/               // Procedural art: textures, sprites, icons, sheets

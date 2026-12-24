@@ -23,6 +23,7 @@ import type { ResourceScene, EnemyScene } from './EntityFactory.ts';
 import { getEnemyDef } from '../data/enemies.ts';
 import { ELITE_FOR_BASE } from '../data/elites.ts';
 import { inRegionSafeZone } from './RegionRegistry.ts';
+import { hash2 } from '../../utils/math.ts';
 
 /** Entity constructors wired once from WorldScene.create(). */
 export interface SpawningClasses {
@@ -120,7 +121,11 @@ export function spawnEnemy(scene: Phaser.Scene, key: string, x: number, y: numbe
       const night: boolean = t > 0.78 || t < 0.24; // matches EnvSystem DUSK/DAWN
       let dm: number = 1;
       try { dm = BIOMES[biomeAt(x, y)]?.dangerMult || 1; } catch { /* origin chunk */ }
-      if (Math.random() < 0.03 * dm + (night ? 0.025 : 0)) spawnKey = eliteKey;
+      // Deterministic roll keyed on spawn position (NOT Math.random): the world
+      // is "same seed ⇒ same world", and chunks repopulate on reload — a random
+      // roll here would silently reroll elites every time a chunk reloads.
+      const roll: number = hash2(Math.round(x), Math.round(y), 0xe17e);
+      if (roll < 0.03 * dm + (night ? 0.025 : 0)) spawnKey = eliteKey;
     }
   }
   return createEnemy(scene as EnemyScene, spawnKey, x, y);

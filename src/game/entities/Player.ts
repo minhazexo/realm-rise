@@ -9,6 +9,8 @@ import { shakeAllowed, shadowsEnabled, isImmortal, reducedMotion } from '../syst
 import { notifyPlayerHit } from '../systems/AutoAttackSystem.ts';
 import { resolveSpecial } from '../systems/WeaponSpecials.ts';
 import { applyBreathing } from '../systems/BreathingFX.ts';
+import { footstepSoundFor } from '../systems/audioSfx.ts';
+import { biomeAt, isWaterAt } from '../world/worldGen.ts';
 
 type Dir = 'down' | 'up' | 'left' | 'right';
 
@@ -107,6 +109,7 @@ export default class Player {
 
   update(dt: number, ctx: PlayerUpdateCtx): void {
     const S = GameState.s, D = S.player.derived || {};
+    const imm = isImmortal(); // test god-mode: limitless energy, never dies
     // ── Hitstop: freeze game for a few frames on impactful hits ──────
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
@@ -134,8 +137,8 @@ export default class Player {
     this.cool.dodge = Math.max(0, this.cool.dodge - dt);
     if (this.wantDodge) {
       this.wantDodge = false;
-      if (this.cool.dodge <= 0 && S.player.stamina >= D.dodgeStamina * D.staminaCostMult) {
-        S.player.stamina -= D.dodgeStamina * D.staminaCostMult;
+      if (this.cool.dodge <= 0 && (imm || S.player.stamina >= D.dodgeStamina * D.staminaCostMult)) {
+        if (!imm) S.player.stamina -= D.dodgeStamina * D.staminaCostMult;
         this.regenDelay = PLAYER_CONFIG.staminaRegenDelaySec;
         this.iFrames = PLAYER_CONFIG.iFramesOnDodgeSec;
         this.cool.dodge = 0.8;
@@ -172,7 +175,7 @@ export default class Player {
       ((keys.SHIFT.isDown || bk.sprint?.isDown || ctx.mobileSprint === true)) && S.player.stamina > 4;
     if (sprinting) {
       speed *= D.sprintMult;
-      S.player.stamina -= 13 * D.staminaCostMult * dt;
+      if (!imm) S.player.stamina -= 13 * D.staminaCostMult * dt;
       this.regenDelay = PLAYER_CONFIG.staminaRegenDelaySec;
     }
     const k: number = 1 - Math.exp(-10 * dt);
@@ -181,12 +184,18 @@ export default class Player {
     b.velocity.y += (mv.y * speed - b.velocity.y) * k;
 
     this.regenDelay -= dt;
-    if (this.regenDelay <= 0 && !sprinting) {
+    if (imm) {
+      S.player.stamina = D.maxStamina;
+    } else if (this.regenDelay <= 0 && !sprinting) {
       S.player.stamina = Math.min(D.maxStamina, S.player.stamina + D.staminaRegen * dt);
     }
     // Mana regen (ARPG staff economy): slow, interruption-free pool so casting
     // is a rhythm rather than a starvation loop. Scales with willpower.
-    S.player.mana = Math.min(D.maxMana ?? 60, (S.player.mana ?? 0) + 3.5 * dt * (1 + (D.willpower || 0) * 0.08));
+    if (imm) {
+      S.player.mana = D.maxMana ?? 60;
+    } else {
+      S.player.mana = Math.min(D.maxMana ?? 60, (S.player.mana ?? 0) + 3.5 * dt * (1 + (D.willpower || 0) * 0.08));
+    }
 
     this.updateFacing(mv, moving, ctx.pointerWorld);
     this.updateWalkAnim(dt, moving);
@@ -219,7 +228,9 @@ export default class Player {
         this.sprite.setFrame(`${this.dir}_${this.walkPhase}`);
         if (--this.stepTimer <= 0) {
           this.stepTimer = 2;
-          Bus.emit('play-sound', 'footstep_grass');
+          // Terrain-aware footstep (TODO A2): grass/snow/sand/stone/splash.
+          const sx = this.sprite.x, sy = this.sprite.y;
+          Bus.emit('play-sound', footstepSoundFor(biomeAt(sx, sy), isWaterAt(sx, sy)));
           // Footstep dust puff — subtle grounding effect
           try {
             const px = this.sprite.x + (Math.random() - 0.5) * 8;
@@ -287,8 +298,8 @@ export default class Player {
     const wpn = wdef?.weapon || { dmg: 3, crit: 0.02, cd: 0.5, range: 40, style: 'slash' };
 
     const stam: number = ((opts.heavy ? PLAYER_CONFIG.heavyAttackStamina : PLAYER_CONFIG.lightAttackStamina) as number) * D.staminaCostMult;
-    if (S.player.stamina < stam * 0.5) return;
-    S.player.stamina -= stam;
+    if (!isImmortal() && S.player.stamina < stam * 0.5) return;
+    if (!isImmortal()) S.player.stamina -= stam;
     this.regenDelay = PLAYER_CONFIG.staminaRegenDelaySec;
     this.cool.attack = (wpn.cd / D.attackCdMult) * (opts.heavy ? 1.5 : 1);
 
@@ -312,8 +323,8 @@ export default class Player {
     // ── Staff: magic bolts on the mana economy (ARPG arcnist line) ──
     if (wpn.style === 'staff') {
       const cost: number = wpn.manaCost || 6;
-      if ((S.player.mana ?? 0) < cost) { floaters.add(ox, oy - 34, 'No mana!', '#9fb4e8'); return; }
-      S.player.mana -= cost;
+      if (!isImmortal() && (S.player.mana ?? 0) < cost) { floaters.add(ox, oy - 34, 'No mana!', '#9fb4e8'); return; }
+      if (!isImmortal()) S.player.mana -= cost;
       const el: string = wpn.element || 'arcane';
       (this.scene as any).spawnProjectile({
         kind: 'magic', x: ox, y: oy - 6, angle: ang,

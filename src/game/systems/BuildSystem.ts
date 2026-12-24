@@ -184,8 +184,8 @@ export function placeBuild(scene: BuildScene, pos: Vec2): void {
   // Terrain/build validation
   const blockReason = canBuildAt(pos);
   if (blockReason) { GameState.toast({ title: def.label, msg: blockReason, kind: 'warn' }); return; }
-  // Stage check
-  if (S.settlement.founded && def.requiresStage && S.settlement.stageIndex < def.requiresStage) {
+  // Stage check (enforced regardless of founding: a forge cannot be placed before the realm is ready)
+  if (def.requiresStage && S.settlement.stageIndex < def.requiresStage) {
     GameState.toast({ title: def.label, msg: `Requires ${STAGE_NAMES[def.requiresStage]} rank`, kind: 'warn' });
     return;
   }

@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import GameState from '../../game/core/GameState.ts';
 import { CH } from '../../game/core/EventBus.ts';
 import { useGameState } from '../../hooks/useGameState.ts';
-import { questStateSnapshot, setFlag } from '../../game/systems/QuestSystem.ts';
+import { questStateSnapshot, setFlag, applyChoice } from '../../game/systems/QuestSystem.ts';
 import { firstSteps } from '../../game/systems/TutorialSystem.ts';
 import { clearWaypoint, navigationSnapshot, setWaypoint } from '../../game/systems/NavigationSystem.ts';
 
@@ -24,6 +24,7 @@ interface FirstStepsSnapshot {
 interface QuestStepItem {
   done: boolean;
   text: string;
+  type?: string;
   have: number | string;
   need: number | string;
 }
@@ -136,6 +137,16 @@ export function QuestTracker(): JSX.Element | null {
           <div className="qt-side-title">{sq.title}</div>
         </div>
       ))}
+      {q.steps.some((s) => /choice/.test(String(s.type))) && (
+        <div className="qt-coronation">
+          <h3>Coronation � choose your oath</h3>
+          <div className="qt-choice-buttons">
+            <button className="btn btn-small" onClick={() => applyChoice('coronation', 0)}>Conqueror</button>
+            <button className="btn btn-small" onClick={() => applyChoice('coronation', 1)}>Diplomat</button>
+            <button className="btn btn-small" onClick={() => applyChoice('coronation', 2)}>Sage</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

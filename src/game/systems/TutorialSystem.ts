@@ -8,6 +8,7 @@
 import GameState from '../core/GameState.ts';
 import { countItem } from './InventorySystem.ts';
 import { awardXP } from './ProgressionXP.ts';
+import { currentMainQuest, stepProgress } from './QuestSystem.ts';
 import type { GameRootState } from '../core/stateFactory.ts';
 
 const st = (): GameRootState => GameState.s;
@@ -71,6 +72,54 @@ const HINTS: TutorialHint[] = [
     when: () => (st().meta.playSeconds || 0) > 600 && !st().settlement.founded,
     title: 'Found your realm',
     msg: 'Press B → place a Town Hall. Citizens, taxes and armies follow.',
+  },
+  // --- Context-sensitive hints (quest step / settlement stage) ---
+  {
+    id: 'ctx-gather',
+    when: () => {
+      const q = currentMainQuest();
+      return q?.id === 'q_washed_ashore' && (stepProgress(q.id, 0) || 0) < 10;
+    },
+    title: 'Gather wood and fiber',
+    msg: 'Chop trees for wood and tear fiber from bushes (E). You need 10 wood and 6 fiber.',
+  },
+  {
+    id: 'ctx-axe',
+    when: () => {
+      const q = currentMainQuest();
+      return q?.id === 'q_first_fire' && (stepProgress(q.id, 0) || 0) < 1;
+    },
+    title: 'Craft a stone axe',
+    msg: "Press C ? Tools ? stone axe. You need it to gather faster.",
+  },
+  {
+    id: 'ctx-townhall',
+    when: () => {
+      const q = currentMainQuest();
+      return q?.id === 'q_place_to_call_home' && !st().settlement.founded;
+    },
+    title: 'Found your realm',
+    msg: "Press B ? place a Town Hall using your Founder's Kit.",
+  },
+  {
+    id: 'ctx-forge-stage',
+    when: () => {
+      const q = currentMainQuest();
+      if (q?.id !== 'q_iron_in_the_veins') return false;
+      const stage: number = st().settlement.stageIndex || 0;
+      return stage < 2;
+    },
+    title: 'Raise your settlement rank',
+    msg: 'The Blacksmith Forge requires Village rank (stage 2). Build huts, a farm and a storehouse first.',
+  },
+  {
+    id: 'ctx-coronation',
+    when: () => {
+      const q = currentMainQuest();
+      return q?.id === 'q_crown_of_realm';
+    },
+    title: 'The coronation awaits',
+    msg: 'Decide the fate of the realm � Conqueror, Diplomat or Sage � from your quest tracker.',
   },
 ];
 

@@ -2016,7 +2016,10 @@ Do not write giant monolithic AI functions.
 
 Use clean separation.
 
-Recommended structure:
+Recommended structure (original plan — see [STRUCTURE.md](./STRUCTURE.md) and
+[Architecture.md](./Architecture.md) for the **actual** layout, which differs:
+React UI in `src/app/`, Phaser in `src/game/`, `.ts`/`.tsx` files, ~60 systems,
+and no `BootScene`/`CombatScene`/`WeatherSystem` split):
 
 ```text
 src/

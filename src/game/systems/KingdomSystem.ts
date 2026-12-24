@@ -153,7 +153,7 @@ export function recruitCitizen({ name, role = 'worker', skillLv = 1 }: RecruitOp
   st().settlement.citizens.push(c);
   GameState.notify(CH.SETTLEMENT);
   Bus.emit('population-change');
-  import('./QuestEngine.ts').then((q) => q.handleEvent({ type: 'population', count: st().settlement.citizens.length })).catch(() => {});
+  import('./QuestEngine.ts').then((q) => q.handleEvent({ type: 'population', count: st().settlement.citizens.length, npc: c.name })).catch(() => {});
   import('./AchievementSystem.ts').then((a) => a.evaluateAll()).catch(() => {});
   return c;
 }

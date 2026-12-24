@@ -12,16 +12,34 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import GameState from '../core/GameState.ts';
 import { Bus } from '../core/EventBus.ts';
+import { reducedMotion, photosensitiveMode } from './SettingsSystem.ts';
 
 const TEX_KEY = 'fx_light_v2';
 let _ready = false;
+
+// Per-building lamp scale for completed residential/civic buildings. A lamp is
+// a soft radial glow positioned at the building so it reads as a lit window at
+// night and a faint warmth by day (refreshDynamicLights' dayDim handles that).
+const LAMP_SCALE: Record<string, number> = {
+  house: 1.3,
+  hut: 1.15,
+  townhall: 1.6,
+  market: 1.3,
+  temple: 1.5,
+  library: 1.35,
+  barracks: 1.3,
+  watchtower: 1.4,
+};
+// Cap the lamp count so a sprawling settlement never spawns hundreds of
+// additive sprites (each lamp is one ADD-blended radial-gradient image).
+const MAX_LAMPS = 24;
 
 /** A light that should exist right now (world position + radius scale). */
 export interface WantedLight {
   x: number;
   y: number;
   scale: number;
-  kind: 'fire' | 'torch';
+  kind: 'fire' | 'torch' | 'lamp';
 }
 
 /** Live light entry owned by the scene. */
@@ -104,7 +122,14 @@ export function refreshDynamicLights(scene: DynLightScene): void {
       entry.sprite.setPosition(def.x, def.y);
       entry.def = def;
     }
-    const flicker = 1 + 0.12 * Math.sin(now / 140 + (entry.phase || 0));
+    // Fire-light flicker (TODO V1): ~2.6 Hz, amplitude-capped at ±9%, with a
+    // per-light phase so a settlement of fires never pulses in lockstep. Fully
+    // steady when reduced-motion or photosensitive mode is on (no visible pulsing).
+    let flicker = 1;
+    if (!reducedMotion() && !photosensitiveMode()) {
+      const omega = (2 * Math.PI * 2.6) / 1000; // radians per millisecond
+      flicker = 1 + 0.09 * Math.sin(now * omega + (entry.phase || 0));
+    }
     entry.sprite.setScale(def.scale * flicker * dayDim);
     // Day dimming must also fade the glow — scale alone left a full-bright
     // fire core hovering in the noon sun.
@@ -146,7 +171,24 @@ export function collectWantedLights(): Map<string, WantedLight> {
     }
   }
 
-  // 2. Player's equipped torch (off-hand or charm slot)
+  // 2. Settlement lamps — warm window glow for completed residential/civic
+  //    buildings. Only added once the settlement is founded and capped to
+  //    MAX_LAMPS so a huge town doesn't spawn hundreds of additive sprites.
+  //    dayDim in refreshDynamicLights fades these to a subtle noon presence
+  //    and warms them at night (no extra flicker/day math here).
+  if (S.settlement?.founded && S.settlement.buildings) {
+    let lamps = 0;
+    for (const b of S.settlement.buildings) {
+      if (lamps >= MAX_LAMPS) break;
+      if (!b.complete) continue;
+      const scale = LAMP_SCALE[b.key];
+      if (scale === undefined) continue;
+      out.set(`bld-lamp:${b.uid}`, { x: b.x, y: b.y - 10, scale, kind: 'lamp' });
+      lamps++;
+    }
+  }
+
+  // 3. Player's equipped torch (off-hand or charm slot)
   const offhandId: string | undefined = S.player.equipment?.offhand?.id;
   if (offhandId && /torch/i.test(offhandId)) {
     const p = GameState._playerWorldXY;

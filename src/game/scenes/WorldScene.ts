@@ -57,7 +57,7 @@ import { updateNightMask } from '../systems/NightLights.ts';
 import { fitScreenLayer } from '../systems/ScreenOverlays.ts';
 import { updateFogCards } from '../systems/FogCards.ts';
 import { updateAmbientParticles, destroyAmbientParticles } from '../systems/AmbientParticles.ts';
-import { levelUpCeremony } from '../systems/CelebrationFX.ts';
+import { levelUpCeremony, achievementCeremony } from '../systems/CelebrationFX.ts';
 import { autoAttackTick } from '../systems/AutoAttackSystem.ts';
 import GrassField from '../systems/GrassField.ts';
 
@@ -86,6 +86,7 @@ export default class WorldScene extends Phaser.Scene {
   postFX!: any;
   grassField!: GrassField;
   _offLevelUp?: () => void;
+  _offAchievement?: () => void;
   _offWeatherGrass?: () => void;
   bossUI!: any;
   keys!: any;
@@ -226,9 +227,15 @@ export default class WorldScene extends Phaser.Scene {
     this._offLevelUp = Bus.on('level-up', (p: any) => {
       try { levelUpCeremony(this, Number(p?.level) || 1); } catch { /* cosmetic */ }
     });
+    // U1: achievement unlock ceremony. AchievementSystem stays Phaser-free and
+    // emits; the scene drives CelebrationFX at the player's screen position.
+    this._offAchievement = Bus.on('achievement-unlocked', (p: any) => {
+      try { achievementCeremony(this, String(p?.name) || 'Achievement'); } catch { /* cosmetic */ }
+    });
     // Full scene-shutdown cleanup: bus listeners + grass overlay.
     this.events.once('shutdown', () => {
       try { this._offLevelUp?.(); } catch { /* ignore */ }
+      try { this._offAchievement?.(); } catch { /* ignore */ }
       try { this._offWeatherGrass?.(); } catch { /* ignore */ }
       try { this.grassField?.destroy(); } catch { /* ignore */ }
     });

@@ -14,6 +14,7 @@
 // Quality changes rebuild emitters; reduced motion disables ambient movement.
 // ─────────────────────────────────────────────────────────────────────────────
 import GameState from '../core/GameState.ts';
+import { Bus } from '../core/EventBus.ts';
 import { biomeAt } from '../world/worldGen.ts';
 import { particleMultiplier, reducedMotion } from './SettingsSystem.ts';
 import { addScreenOverlay } from './ScreenOverlays.ts';
@@ -26,6 +27,7 @@ export type AmbientScene = Phaser.Scene & {
 };
 
 let _lastSpawnBirdAt = 0;
+let _lastBirdFlushAt = 0;
 let _birdEmitter: Emitter | null = null;
 let _pollenEmitter: Emitter | null = null;
 let _mistEmitter: Emitter | null = null;
@@ -161,6 +163,11 @@ export function updateAmbientParticles(scene: AmbientScene, time: number, dt: nu
       _birdEmitter.explode(Math.max(1, Math.round(mult * 3)),
         -30, 20 + Math.random() * scene.scale.height * 0.25);
       _lastSpawnBirdAt = time;
+      // Bird flush cue — throttled so flushing flocks never spam the SFX bus.
+      if (time - _lastBirdFlushAt > 1500) {
+        _lastBirdFlushAt = time;
+        Bus.emit('play-sound', 'bird_flush');
+      }
     }
   }
 }
@@ -170,6 +177,7 @@ export function destroyAmbientParticles(): void {
   _leafEmitter?.destroy(); _leafEmitter = null;
   _leafQuality = 0;
   _lastSpawnBirdAt = 0;
+  _lastBirdFlushAt = 0;
   _birdEmitter?.destroy(); _birdEmitter = null;
   _pollenEmitter?.destroy(); _pollenEmitter = null;
   _mistEmitter?.destroy(); _mistEmitter = null;

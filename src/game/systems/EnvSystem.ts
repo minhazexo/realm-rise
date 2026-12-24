@@ -41,6 +41,39 @@ export interface EnvContext {
   night?: boolean;
 }
 
+/** L9 fauna roam response — additive multipliers applied to an animal's wander. */
+export interface FaunaRoam {
+  speed: number;
+  radius: number;
+}
+
+/**
+ * L9 weather→fauna coupling (pure, deterministic). EnvSystem owns the clock
+ * and the weather, so the fauna response to both lives here too; Enemy just
+ * applies the returned multipliers to its roam (never to chase/attack/flee).
+ *
+ *   • storm        — animals hunker down: slow, tight wander (shelter-seeking)
+ *   • drizzle/snow — a milder version of the same
+ *   • prey at dawn/dusk — livelier (wider roam); at midday — calmer
+ *
+ * No randomness: the same (weather, timeOfDay) always yields the same answer.
+ */
+export function faunaRoam(weather: string, timeOfDay: number, prey: boolean): FaunaRoam {
+  let speed = 1;
+  let radius = 1;
+  if (weather === 'storm') { speed *= 0.55; radius *= 0.6; }
+  else if (weather === 'drizzle' || weather === 'snow') { speed *= 0.85; radius *= 0.9; }
+  if (prey) {
+    const dawn = 1 - Math.min(1, Math.abs(timeOfDay - DAWN) / 0.08);
+    const dusk = 1 - Math.min(1, Math.abs(timeOfDay - DUSK) / 0.08);
+    const golden = Math.max(0, dawn, dusk);
+    const midday = 1 - Math.min(1, Math.abs(timeOfDay - 0.5) / 0.1);
+    radius *= 1 + 0.35 * golden - 0.2 * midday;
+    speed *= 1 + 0.1 * golden - 0.06 * midday;
+  }
+  return { speed, radius };
+}
+
 export default class EnvSystem {
   scene: EnvScene;
   weather = 'clear';
@@ -66,6 +99,9 @@ export default class EnvSystem {
   /** Set by WorldScene when the NightLights mask carries the darkness. */
   useLightMask = false;
   weatherTimer = 0;
+  /** Previous isNight value; `null` until the first update (so loading at
+   *  night doesn't fire a spurious dusk howl). Used for the A1 dusk cue. */
+  _prevNight: boolean | null = null;
 
   constructor(scene: EnvScene) {
     this.scene = scene;
@@ -289,6 +325,10 @@ export default class EnvSystem {
 
     const t = S.world.timeOfDay;
     const isNight = t > DUSK || t < DAWN;
+
+    // Animal voice (TODO A1): a wolf howls as night falls (day→night edge).
+    if (this._prevNight === false && isNight) Bus.emit('play-sound', 'wolf_howl');
+    this._prevNight = isNight;
 
     // Smooth day strength (peaks at noon)
     const mid = (DAWN + DUSK) / 2;

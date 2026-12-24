@@ -229,6 +229,24 @@ export function importSlotData(jsonStr: string, targetSlot = 'slot1'): SlotResul
   }
 }
 
+/**
+ * Serialize a stored slot to a JSON string for download (Phase D save
+ * sharing). Thin alias over {@link exportSlot} so callers that want the raw
+ * string have a named, node-safe entry point.
+ */
+export function serializeSlot(slotId = 'auto'): SlotResult {
+  return exportSlot(slotId);
+}
+
+/**
+ * Parse, validate and import a JSON save string into a target slot. Thin
+ * wrapper over {@link importSlotData}: the single validated import path
+ * stays in one place while UI code gets an intent-revealing name.
+ */
+export function importSlotJson(jsonStr: string, targetSlot = 'slot1'): SlotResult {
+  return importSlotData(jsonStr, targetSlot);
+}
+
 export function storageAvailable(): boolean {
   try {
     const k = `${PREFIX}probe`;

@@ -16,8 +16,8 @@ Status of every major feature in the game.
 | Ranged combat | ✅ | Arrow/projectile system, pierce |
 | Blocking/shields | ✅ | Stamina-based, damage reduction |
 | Equipment system | ✅ | 8 slots, durability, stat mods |
-| Gathering | ✅ | 20 node types, tool requirements, yield scaling |
-| Crafting | ✅ | 45 recipes, station requirements, tiered tools |
+| Gathering | ✅ | 22 node types, tool requirements, yield scaling |
+| Crafting | ✅ | 49 recipes, station requirements, tiered tools |
 | Inventory | ✅ | Stackable items, slot cap, storage buildings |
 | Survival mechanics | ✅ | Hunger, thirst, cold exposure, HP regen |
 | Day/night cycle | ✅ | 520s cycle, night enemy buff |
@@ -29,8 +29,8 @@ Status of every major feature in the game.
 | Feature | Status | Notes |
 |---------|--------|-------|
 | 8 biomes | ✅ | Plains, forest, desert, frozen, swamp, mountains, volcanic, riverlands |
-| 30+ POIs | ✅ | Ruins, camps, shrines, dens, story locations |
-| 20 gather node types | ✅ | Trees, rocks, ores, herbs, berries, etc. |
+| 43 POIs | ✅ | Ruins, camps, shrines, dens, story locations |
+| 22 gather node types | ✅ | Trees, rocks, ores, herbs, berries, etc. |
 | Procedural art | ✅ | All textures generated at runtime |
 | Procedural audio | ✅ | Music + SFX via Web Audio API |
 
@@ -38,8 +38,8 @@ Status of every major feature in the game.
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| 11 enemy types | ✅ | Wolves, boars, bears, goblins, skeletons, bandits |
-| 4 bosses | ✅ | Alpha Wolf, Bandit King, Ancient Guardian, dire variants |
+| 21 enemy types | ✅ | Wolves, boars, bears, deer, goblins, skeletons, bandits, elites |
+| 5 bosses | ✅ | Alpha Wolf, Bandit King, Ancient Guardian, Captain Vex, Warden of Ash |
 | Boss multi-phase | ✅ | HP-based phase transitions, enrage, summons |
 | Enemy AI | ✅ | Chase, attack, flee, night-only variants |
 | Loot drops | ✅ | Gold, items, with pickup radius |
@@ -61,8 +61,8 @@ Status of every major feature in the game.
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| 8-chapter main story | ✅ | Progressive narrative with choice points |
-| 7 side quests | ✅ | NPC-given, various types |
+| 12-quest main story | ✅ | Progressive narrative with choice points |
+| 15 side quests | ✅ | NPC-given, various types |
 | Quest tracker HUD | ✅ | Step-by-step progress display |
 | Choice consequences | ✅ | Branching endings (conqueror/diplomat/sage) |
 | Faction reputation | ✅ | 5 factions with diplomacy states |

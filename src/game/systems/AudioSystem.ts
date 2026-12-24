@@ -15,6 +15,10 @@ let comp: DynamicsCompressorNode | null = null;
 let limiter: DynamicsCompressorNode | null = null;
 let currentMood: string | null = null;
 let started = false;
+let combatGain: GainNode | null = null;
+let combatActive = false;
+let combatTimer: ReturnType<typeof setTimeout> | null = null;
+let combatPollTimer: ReturnType<typeof setInterval> | null = null;
 
 /** Volume triple shared by the settings panel. */
 interface VolumePrefs {
@@ -39,6 +43,7 @@ function createAudioContext(): void {
     setCtx(reused);
     started = true;
     applyVolumes();
+    startCombatPoll();
     return;
   }
   const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -77,6 +82,7 @@ function createAudioContext(): void {
   initAmbient(nc, mg);
   applyVolumes();
   started = true;
+  startCombatPoll();
   if (typeof window !== 'undefined') {
     window.__RISE_AUDIO__ = { ctx: nc, masterGain: mg, musicGain: gmusic, comp: cm, limiter: lim, sfxGain: sfx };
   }
@@ -501,6 +507,124 @@ export function stopMenuMusic(): void {
   stopMusic();
 }
 
+/* ── Combat music layer (additive intensity over the calm mood) ──────────
+   A driving percussion + low pulse bed that crossfades in while the player
+   is in combat and fades back out when it ends. It runs on its own gain that
+   feeds the music bus, so it respects the music volume/mute and never
+   disturbs the mood engine. Crossfade is ~0.6s each way. */
+
+const COMBAT_FADE = 0.6;    // seconds
+const COMBAT_LEVEL = 0.5;   // target gain while fighting
+
+function combatKick(t0: number): void {
+  const c = ctx;
+  if (!c || !combatGain) return;
+  const osc = c.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, t0);
+  osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.14);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.5, t0 + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+  osc.connect(g).connect(combatGain);
+  osc.start(t0); osc.stop(t0 + 0.22);
+}
+
+function combatHat(t0: number): void {
+  const c = ctx;
+  if (!c || !combatGain) return;
+  const len = Math.max(1, Math.floor(c.sampleRate * 0.05));
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len / 4));
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const filt = c.createBiquadFilter();
+  filt.type = 'highpass';
+  filt.frequency.value = 6000;
+  const g = c.createGain();
+  g.gain.value = 0.2;
+  src.connect(filt).connect(g).connect(combatGain);
+  src.start(t0);
+}
+
+function combatPulse(at: number, bar: number): void {
+  const c = ctx;
+  if (!c || !combatGain) return;
+  for (let k = 0; k < 8; k++) {
+    const t0 = at + k * (bar / 8);
+    const osc = c.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = 73.42;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.12, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + bar / 8 * 0.9);
+    osc.connect(g).connect(combatGain);
+    osc.start(t0); osc.stop(t0 + bar / 8 + 0.02);
+  }
+}
+
+function combatStep(): void {
+  const c = ctx;
+  if (!c || !combatActive) return;
+  const bar = 1.6;
+  const t = c.currentTime + 0.05;
+  for (let k = 0; k < 4; k++) {
+    const bt = t + k * (bar / 4);
+    combatKick(bt);
+    if (k % 2 === 1) combatHat(bt);
+  }
+  combatPulse(t, bar);
+  combatTimer = setTimeout(combatStep, bar * 1000);
+}
+
+/** Crossfade the combat layer in (true) or out (false) over ~0.6s. */
+export function setCombatMusic(active: boolean): void {
+  if (!started || !ctx) return;
+  if (active === combatActive && combatGain) return;
+  combatActive = active;
+  if (!combatGain) {
+    combatGain = ctx.createGain();
+    combatGain.gain.value = 0.0001;
+    if (musicGain) combatGain.connect(musicGain);
+  }
+  const now = ctx.currentTime;
+  const g = combatGain.gain;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(Math.max(0.0001, g.value), now);
+  if (active) {
+    g.linearRampToValueAtTime(COMBAT_LEVEL, now + COMBAT_FADE);
+    if (combatTimer) { clearTimeout(combatTimer); combatTimer = null; }
+    combatStep();
+  } else {
+    g.linearRampToValueAtTime(0.0001, now + COMBAT_FADE);
+    if (combatTimer) { clearTimeout(combatTimer); combatTimer = null; }
+  }
+}
+
+/** Poll the session's in-combat flag and drive the combat layer. */
+function startCombatPoll(): void {
+  if (combatPollTimer) return;
+  combatPollTimer = setInterval(() => {
+    try { setCombatMusic(GameState.session?.inCombat === true); } catch { /* never crash on audio */ }
+  }, 250);
+}
+
+function stopCombatMusic(): void {
+  if (combatTimer) { clearTimeout(combatTimer); combatTimer = null; }
+  if (combatPollTimer) { clearInterval(combatPollTimer); combatPollTimer = null; }
+  combatActive = false;
+  if (combatGain && ctx) {
+    const now = ctx.currentTime;
+    const g = combatGain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.max(0.0001, g.value), now);
+    g.linearRampToValueAtTime(0.0001, now + COMBAT_FADE);
+  }
+}
+
 /** Wire global sound triggers once (called alongside initAudio). */
 export function installAudioBus(): void {
   Bus.on('level-up', () => playSfx('levelup'));
@@ -516,6 +640,7 @@ export function installAudioBus(): void {
 export function stopAllAudio(): void {
   try { stopMusic(); } catch { /* */ }
   try { stopAmbient(); } catch { /* */ }
+  try { stopCombatMusic(); } catch { /* */ }
   // Operate on the GLOBAL stashed context so this works even if this module was
   // duplicated by HMR (a newer module instance with a different local `ctx`).
   const stash = (typeof window !== 'undefined') ? window.__RISE_AUDIO__ : undefined;
@@ -558,6 +683,7 @@ if (import.meta.hot) {
     data.wasStarted = started;
     try { stopMusic(); } catch { /* */ }
     try { stopAmbient(); } catch { /* */ }
+    try { stopCombatMusic(); } catch { /* */ }
     if (musicReverb) { try { musicReverb.disconnect(); } catch { /* */ } musicReverb = null; }
   });
   if (import.meta.hot.data && import.meta.hot.data.wasStarted) {

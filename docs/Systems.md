@@ -1,179 +1,107 @@
-# Game Systems — Complete Reference
+# Game Systems — Reference
 
-All 18 systems, their responsibilities, entry points, and inter-dependencies.
+The game is built from **61 system modules** under `src/game/systems/` (plus the
+`Region*` authored-region family). Each system is one file with one job and one
+owner of its state; they are Phaser-free wherever possible so node tests can
+import them. For the exhaustive per-module "what it owns" table and the layer
+rules, see [STRUCTURE.md](./STRUCTURE.md) — this file is the index.
 
----
+> Source of truth is the code. If a row here disagrees with the file, the file wins.
 
-## 1. ProgressionSystem (`src/game/systems/ProgressionSystem.js`)
-**Role:** Central stat computation, XP awards, profession leveling.
+## Core state & plumbing (`src/game/core/`)
+| Module | Role |
+|---|---|
+| `GameState.ts` | The single mutable state root (`s` = persistent, `session` = runtime) + notify/toast helpers |
+| `stateFactory.ts` | `createStateDefaults()` — every persistent field is declared here |
+| `EventBus.ts` | `Bus` channels + `CH` channel-name constants |
+| `Constants.ts` | Central balance tunables (player, world, difficulty, settlement, military, trade) |
+| `Registry.ts` / `validateContent.ts` | Strict content registries + cross-domain reference validation |
+| `BridgeSystem.ts` | Routes gameplay events (kills, crafts, discoveries) into quests/achievements |
 
-- `recompute()` — rebuilds `player.derived` from alloc stats + equipment mods + skill effects
-- `awardXP(amount, source)` — grants XP, triggers level-up, notifies `CH.PLAYER`
-- `profXP(profession, amount)` — profession XP with cap at level 50
-- `addReputation(amount)` — faction-agnostic reputation
-- `skillFx()` — aggregates all active skill passive bonuses
+## Progression, inventory & crafting
+| Module | Role |
+|---|---|
+| `ProgressionSystem.ts` | Derived-stat engine (`recompute`), XP/levels, reputation, `skillFx` |
+| `ProgressionXP.ts` | XP curve, level-ups, stat/skill allocation, professions, `healToFull` |
+| `InventorySystem.ts` | Item add/remove/spend, equip/unequip, durability, storage, UI list |
+| `CraftingSystem.ts` | Recipe validation (stations/knowledge), craft execution, `idleReason` |
+| `LootSystem.ts` | Ground drops: spawn, magnet drift, pickup, expiry |
+| `GatherSystem.ts` | Resource nodes: regrow, proximity, gathering hits, depletion |
+| `WeaponSpecials.ts` | Named legendary abilities resolved from data |
+| `ElementalSystem.ts` | Elements, resistances, status effects (pure) |
 
-**Depends on:** `InventorySystem`, `items.js`, `skills.js`, `Constants.js`
+## World streaming, regions & population
+| Module | Role |
+|---|---|
+| `SpawnDirector.ts` | Deterministic chunk population (nodes + enemies), elite rolls |
+| `EntityFactory.ts` | Single construction point for enemies/resources/NPCs/items |
+| `WorldEvents.ts` | Dynamic-event scheduler (pure: roll, cooldown, one live) |
+| `WorldEventRuntime.ts` | Scene side of world events: build, tick, cleanup |
+| `RaidSystem.ts` | Raid parties, hostile factions, open wars |
+| `RegionRegistry.ts` | Every authored region in registration order; safe-zone/POI lookups |
+| `RegionSystem.ts` | Streams the registered regions over the procedural world |
+| `RegionLayout.ts` | Pure placement/cadence math for a region |
+| `RegionState.ts` | Per-scene runtime for regions |
+| `RegionEncounters.ts` | The region's designed fights |
+| `RegionInteractables.ts` | Places region clickables and dispatches by kind |
+| `RegionStory.ts` | Narrative spine's world interactions (Realm Shard, Fivefold Anchor) |
+| `RegionArena.ts` | Region hostile ground + boss-arena aftermath |
+| `RegionForeground.ts` | Near-camera foreground band |
+| `ShardSystem.ts` | Pure rules of the shard chain |
 
----
+## Narrative, quests & voices
+| Module | Role |
+|---|---|
+| `QuestEngine.ts` | Quest reducer: event → step progress → completion + rewards |
+| `QuestSystem.ts` | Quest facade: snapshots, offers, `canOfferSideQuest`, choices |
+| `StorySystem.ts` | Drives the chapter arc from quest progress |
+| `VoiceSystem.ts` | Where prose shows: dialogue modal + boss toasts |
+| `TutorialSystem.ts` | Guided first minutes |
+| `LegacyStore.ts` | localStorage payload that survives new games (NG+) |
+| `AchievementSystem.ts` | Achievement evaluation + toasts |
 
-## 2. InventorySystem (`src/game/systems/InventorySystem.js`)
-**Role:** Item add/remove/spend, equipment equip/unequip, durability wear, storage.
+## Settlement, economy & factions
+| Module | Role |
+|---|---|
+| `BuildSystem.ts` | Construction: sprites, placement validation, upgrades, demolition |
+| `KingdomSystem.ts` | Kingdom orchestration: snapshot, happiness, recruits, stages |
+| `kingdomSim.ts` | Pure kingdom simulation math |
+| `KingdomEconomy.ts` | Periodic production/consumption tick, overflow, starvation |
+| `EconomySystem.ts` | Sole owner of `player.gold`; trade pricing, buy/sell, taxes |
+| `FactionSystem.ts` | Five-faction standing and its consequences |
 
-- `addItem(id, qty, opts)` — stack or add new entry, respects slot cap
-- `spendItems(costMap)` / `hasItems(costMap)` — bulk check + spend
-- `equip(ref)` / `unequip(slot)` — move items ↔ equipment slots (creates `{id, ref, dur}` objects)
-- `wearEquipped(kind, amount)` — durability decrement, auto-unequip on break
-- `repairAll(factor)` — bulk repair
-- `inventoryForUI(filter, query, sort)` — filtered/sorted list for React panels
+## Input, camera, feel, audio & lighting
+| Module | Role |
+|---|---|
+| `InputSystem.ts` | Keyboard/mouse wiring, remappable binds, pause/panel keys |
+| `CameraSystem.ts` | Camera zoom policy (pure) |
+| `SettingsSystem.ts` | Applies user settings — single source of truth |
+| `EnvSystem.ts` | Day/night curve, dynamic weather, per-area audio moods |
+| `AudioSystem.ts` | Procedural WebAudio music beds + SFX bus |
+| `audioSfx.ts` | SFX synthesis table (pure) |
+| `ambientSounds.ts` | Procedural biome ambience |
+| `AmbientParticles.ts` | Fireflies, leaves, ambient particle layers |
+| `particleThrottle.ts` | Respects the player's `particles` setting |
+| `NightLights.ts` | 2D darkness-with-holes night lighting |
+| `DynamicLights.ts` | Light sources that follow the player/world |
+| `PostFXSystem.ts` | Bloom, vignette and the post stack |
+| `ScreenOverlays.ts` | Single owner of screen-space overlays (UI camera) |
+| `BreathingFX.ts` | Shared idle-breathing helper |
+| `CelebrationFX.ts` | Milestone ceremonies (level-up, discovery) |
+| `GrassField.ts` | Living grass overlay (wind/trample) |
+| `FogCards.ts` | World-space drifting fog banks |
+| `WaterSystem.ts` | Animated water: waves, shore foam, sparkles |
+| `MinimapSystem.ts` | Player-centred tactical map on the React canvas |
+| `NavigationSystem.ts` | Session-only waypoint validation, compass, arrival |
+| `BossUISystem.ts` | Boss bar state, HP refresh, intro/defeat lines |
+| `NpcSystem.ts` | NPC spawning, dialogue, recruit/trade, wander AI |
 
-**Equipment format:** `{ id: string, ref: string, dur: number|null }` — NOT a plain string.
+## Persistence
+| Module | Role |
+|---|---|
+| `SaveSystem.ts` | 3 manual slots + autosave, versioned + corruption-tolerant |
 
----
-
-## 3. CraftingSystem (`src/game/systems/CraftingSystem.js`)
-**Role:** Recipe validation, station proximity, craft execution.
-
-- `blockReason(recipe)` — returns null if craftable, else human reason
-- `craft(recipeId)` — spend cost, add item, award XP, emit sound
-- `recipesForUI(category)` — enriched recipe list for React panels
-- `craftDurationSec(recipe)` — base time * derived craft speed
-
-**Station types:** campfire, forge, kitchen, tannery, workshop
-
----
-
-## 4. QuestEngine (`src/game/systems/QuestEngine.js`)
-**Role:** Quest state machine, step progress tracking, completion.
-
-- `handleEvent(event)` — dispatches gather/kill/discover/talk/built/territory events
-- `stepProgress(qid, step)` — returns current count for a quest step
-- `currentMainQuest()` — returns active main quest def
-- `completeQuest(qid)` — mark done, award rewards, advance chain
-
----
-
-## 5. QuestSystem (`src/game/systems/QuestSystem.js`)
-**Role:** UI snapshots, side-quest offers, choices.
-
-- `questStateSnapshot()` — `{title, steps[{text,have,need,done}], side[]}` for HUD tracker
-- `offerSideQuest(id)` — activate a side quest
-- `applyChoice(choiceId, optionIdx)` — branching narrative decisions
-
----
-
-## 6. StorySystem (`src/game/systems/StorySystem.js`)
-**Role:** Chapter progression, event triggers, story flags.
-
-- Chapter gates control narrative pacing
-- Flags stored in `state.story.flags` for conditional content
-
----
-
-## 7. EnvSystem (`src/game/systems/EnvSystem.js`)
-**Role:** Day/night cycle, weather, time-of-day effects.
-
-- Day cycle: 520 seconds per full cycle
-- Weather changes every 150-340 seconds
-- Night enemies get damage buff
-- Cold exposure near frozen/volcanic biomes
-- Drains hunger/thirst per frame
-
----
-
-## 8. KingdomSystem (`src/game/systems/KingdomSystem.js`)
-**Role:** Settlement building, citizen recruitment, stage advancement.
-
-- `refresh()` — recalculate defense, happiness, military power
-- `recruitCitizen(data)` — add citizen to settlement
-- `claimRadius(pos)` — determine territory bounds
-- Stage progression: Camp → Homestead → Village → Town → City → Kingdom → Empire
-
----
-
-## 9. KingdomEconomy (`src/game/systems/KingdomEconomy.js`)
-**Role:** Per-tick resource production from buildings.
-
-- `productionTick(playerPos)` — runs every 4 seconds
-- Farms produce food, woodcutters produce wood, mines produce ore
-- Citizen jobs affect production rates
-
----
-
-## 10. EconomySystem (`src/game/systems/EconomySystem.js`)
-**Role:** Gold flow, trade pricing, NPC shops.
-
-- Buy/sell spreads configured in Constants
-- Merchant NPCs buy/sell at different rates
-- Tax collection from citizens
-
----
-
-## 11. FactionSystem (`src/game/systems/FactionSystem.js`)
-**Role:** 5-faction reputation, diplomacy states.
-
-- Factions: Iron (military), Verdant (nature), League (trade), Ashen (dark), Ancient (mystic)
-- States: war → hostile → neutral → cordial → allied
-- Gift, quest, and trade actions modify reputation
-
----
-
-## 12. SaveSystem (`src/game/systems/SaveSystem.js`)
-**Role:** Save/load to localStorage, autosave, recovery.
-
-- 3 manual slots + 1 autosave
-- Shadow backup for crash recovery
-- JSON serialization with version check
-
----
-
-## 13. AchievementSystem (`src/game/systems/AchievementSystem.js`)
-**Role:** Achievement evaluation and tracking.
-
-- `evaluateAll()` — check all achievement conditions
-- Stored in `state.achievements` as `{id: timestamp}`
-- Triggers toast on unlock
-
----
-
-## 14. LegacyStore (`src/game/systems/LegacyStore.js`)
-**Role:** Cross-run persistent bonuses (New Game+).
-
-- Survives save wipe
-- Bonus stats/items for subsequent playthroughs
-
----
-
-## 15. AudioSystem (`src/game/systems/AudioSystem.js`)
-**Role:** Procedural music, SFX, ambient audio.
-
-- All audio generated via Web Audio API oscillators
-- Mood-based music system (menu, explore, combat, boss)
-- Resumes AudioContext on first user gesture
-
----
-
-## 16. BridgeSystem (`src/game/core/BridgeSystem.js`)
-**Role:** Wiring between Phaser events and React re-renders.
-
-- Listens to Phaser-side events, emits Bus channels
-- Ensures React updates when game state changes
-
----
-
-## 17. EventBus (`src/game/core/EventBus.js`)
-**Role:** Publish/subscribe channel system.
-
-- `Bus.on(channel, callback)` — subscribe, returns unsubscribe fn
-- `Bus.emit(channel, data)` — notify all subscribers
-- Channels defined in `CH` enum (SCREEN, PLAYER, INVENTORY, etc.)
-
----
-
-## 18. GameState (`src/game/core/GameState.js`)
-**Role:** Single source of truth. Holds `state` (persistent) and `session` (runtime).
-
-- `GameState.s` — persistent game data (player, inventory, world, quests, etc.)
-- `GameState.session` — UI state (screen, panel, dialogue, etc.)
-- `GameState.notify(...channels)` — emit updates to React
-- `GameState.toast({title, msg, kind})` — display notifications
+## Per-frame orchestration
+`scenes/WorldScene.ts` is the coordinator: it creates systems, runs them in
+`update()` in a fixed order, and exposes thin delegates (`spawnEnemy`,
+`interactNpc`, …). It owns no policy — see [STRUCTURE.md](./STRUCTURE.md#the-scene-is-a-coordinator-not-a-home-for-logic).

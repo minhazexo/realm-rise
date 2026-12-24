@@ -104,6 +104,44 @@ export function killRewardBeat(
 }
 
 /**
+ * Achievement-unlock ceremony at the player's position: gold banner float with
+ * the unlock name, plus (unless reduced motion/photosensitive) a ring burst
+ * and a warm light pulse. Same accessibility gates as level-up.
+ */
+export function achievementCeremony(scene: CelebrationScene, name: string): void {
+  const sp = scene.player?.sprite;
+  const x = sp?.x ?? 0;
+  const y = sp?.y ?? 0;
+
+  // Banner float always shows (text feedback is never motion).
+  try { scene.floats?.add(x, y - 70, `🏆 ${name}`, '#ffd66b', 1.4); } catch { /* cosmetic */ }
+
+  if (ceremonyBlocked()) return;
+
+  try {
+    scene.spawnBurst?.(x, y + 6, 'fx_ring');
+    scene.time.delayedCall(140, () => {
+      try { if (!GameState.s?.session_dead) scene.spawnBurst?.(x, y + 6, 'fx_ring'); } catch { /* cosmetic */ }
+    });
+
+    if (scene.textures.exists('fx_light')) {
+      const glow = scene.add.image(x, y + 4, 'fx_light')
+        .setDepth((sp?.depth ?? 50) - 1)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setScale(0.6)
+        .setAlpha(0.0);
+      scene.tweens.add({
+        targets: glow,
+        alpha: 0.5, scale: 2.0,
+        duration: 300, ease: 'Quad.easeOut',
+        yoyo: true, hold: 140,
+        onComplete: () => { try { glow.destroy(); } catch { /* gone */ } },
+      });
+    }
+  } catch { /* ceremony never crashes gameplay */ }
+}
+
+/**
  * Boss arena telegraph: a slow-pulsing ground ring at the boss's leash
  * radius so the player can *see* how far they can kite before reset.
  */

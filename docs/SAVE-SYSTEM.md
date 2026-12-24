@@ -27,13 +27,13 @@
 
 ## Adding a migration (checklist)
 
-1. Bump `VERSION` in `core/Constants.js`.
+1. Bump `VERSION` in `core/Constants.ts`.
 2. Append `{ from: <old>, to: <new>, migrate(save) {...} }` to `migrations`.
 3. Migrate nested fields defensively (`?.`, `== null` fills, no throws —
    `migrateSave` catches step errors and loads as-is).
 4. Add a fixture case in `tests/save.mjs`: strip the new fields, set the old
    stamp, assert repair + preservation + idempotency.
-5. `npm test` green (save suite runs 6th).
+5. `bun run test` green (save suite runs 7th).
 
 ## What is (and isn't) saved
 

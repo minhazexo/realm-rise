@@ -10,7 +10,7 @@ import GameState from '../core/GameState.ts';
 import { Bus, CH } from '../core/EventBus.ts';
 import { SIDE_QUESTS } from '../data/questsSide.ts';
 import type { QuestDef } from '../data/questsMain.ts';
-import { stepProgress, currentMainQuest, progKey, recheckActive } from './QuestEngine.ts';
+import { stepProgress, currentMainQuest, progKey, recheckActive, handleEvent } from './QuestEngine.ts';
 import type { GameRootState } from '../core/stateFactory.ts';
 
 const st = (): GameRootState => GameState.s;
@@ -112,6 +112,8 @@ export function applyChoice(choiceId: string, optionIdx: number): void {
       flags.game_completed = true;
       GameState.notify(CH.STORY);
       Bus.emit('game-ending', oath);
+      // Drive the coronation choice step to completion so the main quest can finish.
+      handleEvent({ type: 'choice-made', choiceId: 'coronation' });
       break;
     }
     case 'starving_village':

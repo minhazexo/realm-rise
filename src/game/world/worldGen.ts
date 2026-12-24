@@ -62,8 +62,10 @@ const TEMP_FREQ_Y = 0.0012;
 const RIDGE_FREQ = 0.003;
 const RIDGE_OCTAVES = 3;
 
-/** Latitude temperature gradient — world Y extent for 1 full cycle. */
-const LATITUDE_SCALE = 9000;
+/** Latitude temperature gradient — world Y extent for 1 full cycle.
+ *  Tuned so the gradient spans the whole ±16384 world instead of saturating
+ *  a third of the way out (which produced giant uniform frozen/desert bands). */
+const LATITUDE_SCALE = 16000;
 
 // ── Elevation ───────────────────────────────────────────────────────────────
 
@@ -109,7 +111,8 @@ export function moistureAt(wx: number, wy: number): number {
  * @returns Approximate temperature in [-1, 1] range.
  */
 export function tempAt(wx: number, wy: number): number {
-  const lat = Math.max(-1, Math.min(1, (-wy) / LATITUDE_SCALE));
+  // North is −Y: negative wy must yield negative (cold) latitude.
+  const lat = Math.max(-1, Math.min(1, wy / LATITUDE_SCALE));
   const local = valueNoise(wx * TEMP_FREQ_X + 90, wy * TEMP_FREQ_Y - 60, S() ^ 0x77aa);
   return lat * 0.75 + local * 0.45 - 0.2;
 }
@@ -125,24 +128,26 @@ export function tempAt(wx: number, wy: number): number {
 //   7. Forest     — moderate-high moisture
 //   8. Plains     — default fallback
 
-/** Mountain threshold: elevation must exceed this AND ridge must be high. */
-const MOUNTAIN_ELEV = 0.78;
+/** Mountain threshold: elevation must exceed this AND ridge must be high.
+ *  Was 0.78 — only ~1% of cells reached it, so Grayfang Mountains (the ore
+ *  biome) almost never generated. Lowered so ridges crest reliably. */
+const MOUNTAIN_ELEV = 0.66;
 /** Mountain ridge threshold. */
-const MOUNTAIN_RIDGE = 0.55;
+const MOUNTAIN_RIDGE = 0.5;
 /** Desert: temperature + moisture thresholds. */
-const DESERT_TEMP = 0.52;
+const DESERT_TEMP = 0.4;
 const DESERT_MOIST = 0.42;
 /** Volcanic: temperature + moisture + ridge thresholds. */
-const VOLCANIC_TEMP = 0.62;
+const VOLCANIC_TEMP = 0.52;
 const VOLCANIC_RIDGE = 0.45;
 /** Frozen: temperature threshold. */
-const FROZEN_TEMP = -0.28;
+const FROZEN_TEMP = -0.46;
 /** Swamp: moisture + temperature + elevation thresholds. */
-const SWAMP_MOIST = 0.68;
+const SWAMP_MOIST = 0.58;
 const SWAMP_TEMP = 0.05;
-const SWAMP_ELEV = 0.52;
+const SWAMP_ELEV = 0.56;
 /** Forest: moisture threshold. */
-const FOREST_MOIST = 0.55;
+const FOREST_MOIST = 0.48;
 
 /**
  * Resolve which biome owns a world coordinate (px).
@@ -239,6 +244,34 @@ const SHRINE_SPREAD = 7000;
 const SHRINE_COUNT = 8;
 
 /**
+ * Deterministically relocate a point onto dry land.
+ *
+ * Procedural POIs (ruins, bandit camps, shrines) were placed by angle+distance
+ * with no water test, so some landed in the middle of a lake — reachable by
+ * nothing, which reads as a broken map marker. This walks outward in rings
+ * until it finds a non-water cell. Pure and stable: no RNG, same input → same
+ * output, so a saved seed still rebuilds the same world.
+ *
+ * @param x  Candidate world X.
+ * @param y  Candidate world Y.
+ * @returns The nearest dry-land coordinate (or the input if none found nearby).
+ */
+function nudgeToLand(x: number, y: number): { x: number; y: number } {
+  if (!isWaterAt(x, y)) return { x, y };
+  for (let ring = 1; ring <= 12; ring++) {
+    const rad = ring * 64;
+    const steps = 8 + ring * 4;
+    for (let s = 0; s < steps; s++) {
+      const ang = (s / steps) * Math.PI * 2;
+      const nx = Math.round(x + Math.cos(ang) * rad);
+      const ny = Math.round(y + Math.sin(ang) * rad);
+      if (!isWaterAt(nx, ny)) return { x: nx, y: ny };
+    }
+  }
+  return { x, y };
+}
+
+/**
  * Generate all points of interest deterministically from the world seed.
  *
  * Returns a cached array (invalidated on seed change) containing:
@@ -278,10 +311,11 @@ export function allPois(): PointOfInterest[] {
   for (let i = 0; i < RUIN_COUNT; i++) {
     const ang = (i / RUIN_COUNT) * Math.PI * 2 + rng() * 0.4;
     const dist = RUIN_MIN_DIST + rng() * RUIN_SPREAD;
+    const land = nudgeToLand(Math.round(Math.cos(ang) * dist), Math.round(Math.sin(ang) * dist));
     push({
       id: `ruins_${i}`,
-      x: Math.round(Math.cos(ang) * dist),
-      y: Math.round(Math.sin(ang) * dist),
+      x: land.x,
+      y: land.y,
       kind: 'ruins',
       tag: i === 0 ? 'great_ruins' : undefined,
       label: i === 0 ? 'The Great Ruins' : 'Whispering Ruins',
@@ -295,10 +329,11 @@ export function allPois(): PointOfInterest[] {
   for (let i = 0; i < CAMP_COUNT - 1; i++) {
     const ang = rng() * Math.PI * 2;
     const dist = CAMP_MIN_DIST + rng() * CAMP_SPREAD;
+    const land = nudgeToLand(Math.round(Math.cos(ang) * dist), Math.round(Math.sin(ang) * dist));
     push({
       id: `bcamp_${i}`,
-      x: Math.round(Math.cos(ang) * dist),
-      y: Math.round(Math.sin(ang) * dist),
+      x: land.x,
+      y: land.y,
       kind: 'bandit_camp',
       label: 'Ragged Banner Camp',
       chestTier: i % 4 === 0 ? 'royal_chest' : 'wooden_chest',
@@ -312,10 +347,11 @@ export function allPois(): PointOfInterest[] {
   for (let i = 0; i < SHRINE_COUNT; i++) {
     const ang = rng() * Math.PI * 2;
     const dist = SHRINE_MIN_DIST + rng() * SHRINE_SPREAD;
+    const land = nudgeToLand(Math.round(Math.cos(ang) * dist), Math.round(Math.sin(ang) * dist));
     push({
       id: `shrine_${i}`,
-      x: Math.round(Math.cos(ang) * dist),
-      y: Math.round(Math.sin(ang) * dist),
+      x: land.x,
+      y: land.y,
       kind: 'shrine',
       label: 'Ancient Shrine',
       danger: 1,
@@ -326,8 +362,11 @@ export function allPois(): PointOfInterest[] {
   // Data-driven: the region files own names/coords/stories; worldGen only
   // registers them so discovery, minimap fog, markers and quests all work.
   for (const rp of regionPois()) {
+    // Authored regions sit on the chunk-painted ground, so a hand-placed POI
+    // can still land in a lake. Nudge authored POIs onto dry land too.
+    const land = nudgeToLand(rp.x, rp.y);
     push({
-      id: rp.id, x: rp.x, y: rp.y, kind: rp.kind, label: rp.label,
+      id: rp.id, x: land.x, y: land.y, kind: rp.kind, label: rp.label,
       tag: rp.tag, danger: rp.danger, chestTier: rp.chestTier, npc: rp.npc, boss: rp.boss,
     });
   }

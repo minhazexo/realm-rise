@@ -1,46 +1,45 @@
-# dependencies (bun install)
-node_modules
+# ---- Dependencies ----
+node_modules/
+.pnp
+.pnp.js
 
-# output
-out
-dist
+# ---- Build output ----
+dist/
+out/
+release/
+*.tsbuildinfo
 *.tgz
 
-# code coverage
-coverage
+# ---- Test / tooling artifacts ----
+coverage/
 *.lcov
-
-# logs
-logs
-_.log
-*.log
-report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
-
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
-
-# caches
-.eslintcache
-.cache
-*.tsbuildinfo
-
-# IntelliJ based IDEs
-.idea
-
-# Finder (MacOS) folder config
-.DS_Store
-
-dist/
-node_modules/
-*.local
-.DS_Store
-
-# graphify knowledge-graph output (local only, never commit)
-graphify-out/
-
-# regenerable test output (browser screenshots, review catalogs)
 tests/_artifacts/
+playwright-report/
+test-results/
+
+# ---- Logs ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Environment ----
+.env
+.env.*
+!.env.example
+
+# ---- Editor / OS ----
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Local tool scratch (never commit) ----
+.graphify/
+graphify-out/
+.review/
+.freebuff/
+.opencode/

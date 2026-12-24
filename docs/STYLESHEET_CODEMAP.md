@@ -8,7 +8,7 @@ The goal is not to list every selector, but to make the dependency flow readable
 
 ## 1. How to read this map
 
-`sources/styles.css` is a shared global stylesheet. Components do not import it per file; instead the app shell and panels rely on its classes. That means the important relationship is not “file imports style” but “component markup expects these class names and structures.”
+`src/styles.css` is a shared global stylesheet. Components do not import it per file; instead the app shell and panels rely on its classes. That means the important relationship is not “file imports style” but “component markup expects these class names and structures.”
 
 So this document is organized by:
 
@@ -615,6 +615,6 @@ That makes the file easier to navigate without reading it top to bottom every ti
 
 ## 15. Summary
 
-`sources/styles.css` is not just a list of styles; it is a shared UI surface that several parts of the codebase depend on in different ways. The app shell depends on it for layering and layout. The HUD depends on it for chrome. Toasts depend on it for notification presentation. Settings depends on it for nearly all of its visual structure. Buttons and menu/save styles are shared across multiple components.
+`src/styles.css` is not just a list of styles; it is a shared UI surface that several parts of the codebase depend on in different ways. The app shell depends on it for layering and layout. The HUD depends on it for chrome. Toasts depend on it for notification presentation. Settings depends on it for nearly all of its visual structure. Buttons and menu/save styles are shared across multiple components.
 
 For maintenance, the useful view is the class family: layout/layer, HUD, toast, settings, button, and menu/save. That is usually a better map than thinking in terms of individual component files alone.

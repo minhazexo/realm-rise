@@ -28,7 +28,7 @@
 - **No duplicate systems**: grep for existing helpers (`getItem`,
   `awardXP`, `craft`, `spawnEnemy`…) before writing new ones.
 - **No giant classes**: new files >400 lines need justification; prefer a new
-  `systems/<Domain>.js` over extending `WorldScene`.
+  `systems/<Domain>.ts` over extending `WorldScene`.
 - **No new top-level folders** without updating `docs/DATA-ARCHITECTURE.md`.
 - **No Phaser imports** in `data/`, `core/`, or `utils/` (tests import these
   in node — a Phaser import breaks the suite).
@@ -45,10 +45,13 @@
 - Preserve public APIs (`getX`, `craft`, `spawn*`) — check callers first.
 - Keep defs serializable (no functions closing over scenes, no GameObjects).
 - Deterministic art: `seededRandom()`, never `Math.random()`, in asset
-  painters and world-gen.
+  painters and world-gen (runtime AI/particles/combat may still use it).
 - After architectural changes: update `docs/DATA-ARCHITECTURE.md`,
   `ADDING-CONTENT.md` if schemas changed, and `TODOs.md` status.
-- Keep `npm test` (6 suites: smoke, systems, settings, content, uidiscipline, save) + `vite build` green before finishing.
+- Keep `bun run test` (16 suites: smoke, systems, settings, content, uidiscipline,
+  structure, save, ambient, overlays, autoattack, weapons-elements, elites-boss,
+  ashen-frontier, world-events, world-gen, shards) + `bun run typecheck` +
+  `vite build` green before finishing.
 - Prefer small diffs: one domain per change, migrate-then-verify.
 
 ## 4. Performance budget

@@ -2,10 +2,39 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import GameState from '../../../game/core/GameState.ts';
-import { deleteSlot, exportSlot, importSlotData, listSaves, loadFromSlot, saveToSlot } from '../../../game/systems/SaveSystem.ts';
+import { deleteSlot, importSlotJson, listSaves, loadFromSlot, saveToSlot, serializeSlot } from '../../../game/systems/SaveSystem.ts';
+import type { SlotResult } from '../../../game/systems/SaveSystem.ts';
 import type { SaveSummary } from './types.ts';
 
 /* ── Save / Load + export / import ────────────────────────────────────── */
+
+/** True only where browser download/file APIs exist (keeps node imports safe). */
+function hasBrowserApis(): boolean {
+  return typeof window !== 'undefined'
+    && typeof document !== 'undefined'
+    && typeof Blob !== 'undefined'
+    && typeof URL !== 'undefined'
+    && typeof URL.createObjectURL === 'function';
+}
+
+/** Trigger a client-side JSON download; no-ops outside a real browser. */
+function downloadJson(json: string, filename: string): void {
+  if (!hasBrowserApis()) return;
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (err) {
+    console.warn('[save] export download failed', err);
+  }
+}
+
 export function SavePanel(): JSX.Element {
   const [saves, setSaves] = useState<Record<string, SaveSummary | undefined>>(() => listSaves() as Record<string, SaveSummary | undefined>);
   const refresh = (): void => setSaves(listSaves() as Record<string, SaveSummary | undefined>);
@@ -16,25 +45,34 @@ export function SavePanel(): JSX.Element {
     else refresh();
   };
   const doExport = (slot: string): void => {
-    const r: any = exportSlot(slot);
-    if (!r.ok) { GameState.toast({ title: 'Export failed', msg: r.msg, kind: 'warn', icon: undefined }); return; }
-    const blob = new Blob([r.json], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `rise-of-the-realm-${slot}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const r: SlotResult = serializeSlot(slot);
+    if (!r.ok || !r.json) {
+      GameState.toast({ title: 'Export failed', msg: r.msg || 'No save data', kind: 'warn', icon: undefined });
+      return;
+    }
+    downloadJson(r.json, `rise-of-the-realm-${slot}.json`);
+    GameState.toast({ title: 'Save exported', msg: `${slot} downloaded as JSON.`, kind: 'quest', icon: undefined });
   };
   const doImport = (file: File): void => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const r: any = importSlotData(String(reader.result || ''), 'slot1');
+    const finish = (text: string): void => {
+      const r: SlotResult = importSlotJson(text, 'slot1');
       GameState.toast(r.ok
         ? { title: 'Save imported', msg: 'Loaded into Slot 1.', kind: 'quest', icon: undefined }
-        : { title: 'Import failed', msg: r.msg, kind: 'warn', icon: undefined });
+        : { title: 'Import failed', msg: r.msg || 'Invalid save file', kind: 'warn', icon: undefined });
       refresh();
     };
-    reader.readAsText(file);
+    try {
+      if (typeof file.text === 'function') {
+        file.text().then(finish).catch(() => finish(''));
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => finish(String(reader.result || ''));
+        reader.onerror = () => finish('');
+        reader.readAsText(file);
+      }
+    } catch {
+      finish('');
+    }
   };
   return (
     <div className="panel save-panel">
@@ -56,7 +94,7 @@ export function SavePanel(): JSX.Element {
         );
       })}
       <label className="import-row">Import save file (→ Slot 1):
-        <input type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); }} />
+        <input type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ''; }} />
       </label>
     </div>
   );

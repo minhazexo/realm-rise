@@ -183,6 +183,8 @@ function matchStep(gev: GameplayEvent, step: QuestStep): boolean {
     case 'stores': return gev.type === 'stores-check' && gev.resource === step.resource && gev.amount !== undefined && step.count !== undefined && gev.amount >= step.count;
     case 'stage': return gev.type === 'stage-reached' && gev.index !== undefined && step.index !== undefined && gev.index >= step.index;
     case 'territory': return gev.type === 'territory-pct' && gev.pct !== undefined && step.count !== undefined && gev.pct >= step.count;
+    case 'recruit': return gev.type === 'population' && gev.npc !== undefined && step.npc !== undefined && String(gev.npc).toLowerCase() === String(step.npc).toLowerCase();
+    case 'choice': return gev.type === 'choice-made' && gev.choiceId === step.choiceId;
     default: return false;
   }
 }
